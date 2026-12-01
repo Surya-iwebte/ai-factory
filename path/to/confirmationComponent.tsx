@@ -1,40 +1,23 @@
-import React, { useState } from 'react';
-import { updateOrderStatus } from './orderService';
-import { releaseStock } from './stockService';
-import { sendEmail } from './emailService';
-import { AuditLog } from './logService';
+import React from 'react';
+import { OrderCancellationHandler } from './orderComponent';
 
-interface ConfirmationPromptProps {
-  orderId: string;
-  customerId: string;
-  refundAmount: number;
-  onClose: () => void;
+interface CancellationConfirmationProps {
+    orderId: string;
+    onConfirmation: (orderId: string) => void;
 }
 
-const ConfirmationPrompt: React.FC<ConfirmationPromptProps> = ({ orderId, customerId, refundAmount, onClose }) => {
-  const [reason, setReason] = useState('');
+export const CancellationConfirmation: React.FC<CancellationConfirmationProps> = ({ orderId, onConfirmation }) => {
+    const cancellationHandler = new OrderCancellationHandler(Date.now());
 
-  const handleConfirm = async () => {
-    if (!reason) {
-      alert('Please provide a reason for cancellation.');
-      return;
-    }
-    const time = new Date().toISOString();
-    await releaseStock(orderId);
-    await updateOrderStatus(orderId, 'Cancelled');
-    await sendEmail(customerId, orderId, refundAmount);
-    await AuditLog.logCancellation(orderId, customerId, time, reason);
-    onClose();
-  };
+    const handleCancel = async () => {
+        try {
+            await cancellationHandler.cancelOrder(orderId);
+            onConfirmation(orderId);
+        } catch (error) {
+            console.error('Cancellation failed:', error);
+            alert('Cancellation failed. Please try again later.');
+        }
+    };
 
-  return (
-    <div>
-      <h2>Are you sure you want to cancel?</h2>
-      <input type='text' value={reason} onChange={(e) => setReason(e.target.value)} placeholder='Reason for cancellation' />
-      <button onClick={handleConfirm}>Confirm</button>
-      <button onClick={onClose}>Cancel</button>
-    </div>
-  );
+    return <button onClick={handleCancel}>Confirm Cancellation</button>;
 };
-
-export default ConfirmationPrompt;
