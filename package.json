@@ -1,0 +1,7 @@
+{
+  "name": "aitest016",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}
