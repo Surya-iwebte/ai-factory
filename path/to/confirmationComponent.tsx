@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { updateOrderStatus } from './orderService';
 import { releaseStock } from './stockService';
-import { sendEmail } from './emailService';
+import { sendCancellationEmail } from './emailService';
 import { AuditLog } from './logService';
 
 interface ConfirmationPromptProps {
@@ -12,7 +12,7 @@ interface ConfirmationPromptProps {
 }
 
 const ConfirmationPrompt: React.FC<ConfirmationPromptProps> = ({ orderId, customerId, refundAmount, onClose }) => {
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = React.useState('');
 
   const handleConfirm = async () => {
     if (!reason) {
@@ -22,7 +22,9 @@ const ConfirmationPrompt: React.FC<ConfirmationPromptProps> = ({ orderId, custom
     const time = new Date().toISOString();
     await releaseStock(orderId);
     await updateOrderStatus(orderId, 'Cancelled');
-    await sendEmail(customerId, orderId, refundAmount);
+    await sendCancellationEmail(customerId, orderId);
+    // Ensure to update order status in user’s order history
+    console.log('Order status updated to Cancelled for order:', orderId);
     await AuditLog.logCancellation(orderId, customerId, time, reason);
     onClose();
   };
